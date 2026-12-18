@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>carto</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+  <style>html,body,#map{margin:0;height:100%}</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+const TILES = "http://localhost:7800";
+
+const map = new maplibregl.Map({
+    container: "map",
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    center: [1.4442, 43.6045],
+    zoom: 12
+});
+
+map.on("load", () => {
+  map.addSource("feature", {
+    type: "vector",
+    tiles: [`${TILES}/public.feature/{z}/{x}/{y}.pbf`],
+    maxzoom: 14
+  });
+
+  map.addLayer({
+    id: "feature-pts",
+    type: "circle",
+    source: "feature",
+    "source-layer": "public.feature",
+    paint: {
+      "circle-radius": 6,
+      "circle-color": ["match", ["get", "source"],
+        "demo", "#e63946",
+        "velos", "#1d7874",
+        "#888"],
+      "circle-stroke-width": 1.5,
+      "circle-stroke-color": "#fff"
+    }
+  });
+
+  map.on("click", "feature-pts", (e) => {
+    const p = e.features[0].properties;
+    // jsonb arrive en string dans les tuiles MVT
+    const props = p.props ? JSON.parse(p.props) : {};
+    new maplibregl.Popup()
+      .setLngLat(e.lngLat)
+      .setHTML(`<b>${p.name ?? "(sans nom)"}</b><br>${p.source} / ${p.kind}<pre>${JSON.stringify(props, null, 1)}</pre>`)
+      .addTo(map);
+  });
+  map.on("mouseenter", "feature-pts", () => map.getCanvas().style.cursor = "pointer");
+  map.on("mouseleave", "feature-pts", () => map.getCanvas().style.cursor = "");
+});
+</script>
+</body>
+</html>
